@@ -74,12 +74,29 @@ Parameters:
       Allow reading schedule definitions from the scheduler, if it runs in this
       account: AWS Instance Scheduler's configuration table (DynamoDB) and
       Systems Manager Quick Setup's associations. Read only.
+  ReadNetworks:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: >
+      Allow reading the account's VPCs, subnets, route tables and NAT gateways,
+      for the Networks page. Read only.
+  ReadBuckets:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: >
+      Allow listing the account's S3 buckets and reading their public access,
+      encryption and versioning settings, for the S3 buckets page. Never the
+      objects in them. Read only.
 
 Conditions:
   HasExternalId: !Not [!Equals [!Ref ExternalId, ""]]
   Ec2: !Equals [!Ref ManageEC2, "true"]
   Rds: !Equals [!Ref ManageRDS, "true"]
   Schedules: !Equals [!Ref ReadSchedules, "true"]
+  Networks: !Equals [!Ref ReadNetworks, "true"]
+  Buckets: !Equals [!Ref ReadBuckets, "true"]
   AutoScaling: !Equals [!Ref ManageAutoScaling, "true"]
   Ecs: !Equals [!Ref ManageECS, "true"]
   Eks: !Equals [!Ref ManageEKS, "true"]
@@ -302,6 +319,32 @@ Resources:
                   Action:
                     - ssm:ListAssociations
                     - ssm:DescribeAssociation
+                  Resource: "*"
+                - !Ref AWS::NoValue
+              # The Networks page: VPCs, subnets and what their route tables point at.
+              - !If
+                - Networks
+                - Sid: ReadNetworks
+                  Effect: Allow
+                  Action:
+                    - ec2:DescribeVpcs
+                    - ec2:DescribeSubnets
+                    - ec2:DescribeRouteTables
+                    - ec2:DescribeNatGateways
+                  Resource: "*"
+                - !Ref AWS::NoValue
+              # The S3 buckets page: the bucket list and three settings of each. No object access.
+              - !If
+                - Buckets
+                - Sid: ReadBucketSettings
+                  Effect: Allow
+                  Action:
+                    - s3:ListAllMyBuckets
+                    - s3:GetBucketLocation
+                    - s3:GetBucketPublicAccessBlock
+                    - s3:GetEncryptionConfiguration
+                    - s3:GetBucketVersioning
+                    - s3:GetAccountPublicAccessBlock
                   Resource: "*"
                 - !Ref AWS::NoValue
 

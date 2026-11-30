@@ -1,6 +1,6 @@
 # IAM for Delegaris
 
-- `member-account-role.yaml`: CloudFormation for the role Delegaris assumes in each account it manages. One `Manage...` switch per service; `ReadSchedules` for reading AWS Instance Scheduler and Quick Setup schedules.
+- `member-account-role.yaml`: CloudFormation for the role Delegaris assumes in each account it manages. One `Manage...` switch per service; `ReadSchedules` for reading AWS Instance Scheduler and Quick Setup schedules; `ReadNetworks` and `ReadBuckets` for the read-only Networks and S3 buckets pages.
 - `hub-role.yaml`: CloudFormation for the role Delegaris itself runs as on EC2, with its instance profile.
 - `hub-policy.json`: the permissions the service's own identity needs when it is not on EC2.
 - `policies/`: the same permissions as plain IAM policy documents, for the console, Terraform or the CDK.

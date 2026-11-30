@@ -150,6 +150,30 @@
         "apprunner:UntagResource"
       ],
       "Resource": "*"
+    },
+    {
+      "Sid": "ReadNetworks",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:DescribeVpcs",
+        "ec2:DescribeSubnets",
+        "ec2:DescribeRouteTables",
+        "ec2:DescribeNatGateways"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadBucketSettings",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ListAllMyBuckets",
+        "s3:GetBucketLocation",
+        "s3:GetBucketPublicAccessBlock",
+        "s3:GetEncryptionConfiguration",
+        "s3:GetBucketVersioning",
+        "s3:GetAccountPublicAccessBlock"
+      ],
+      "Resource": "*"
     }
   ]
 }

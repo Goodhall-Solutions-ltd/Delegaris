@@ -36,7 +36,7 @@ def session_for(account_id: str) -> boto3.Session:
     )
 
 
-def launch(session: boto3.Session, name: str, size: str, stopped: bool = False, **tags: str) -> None:
+def launch(session: boto3.Session, name: str, size: str, stopped: bool = False, subnet: str | None = None, **tags: str) -> None:
     ec2 = session.client("ec2")
     image = ec2.describe_images(Owners=["amazon"])["Images"][0]["ImageId"]
     tag_list = [{"Key": "Name", "Value": name}] + [{"Key": k.replace("_", ":"), "Value": v} for k, v in tags.items()]
@@ -46,6 +46,7 @@ def launch(session: boto3.Session, name: str, size: str, stopped: bool = False, 
         MaxCount=1,
         InstanceType=size,
         TagSpecifications=[{"ResourceType": "instance", "Tags": tag_list}],
+        **({"SubnetId": subnet} if subnet else {}),
     )["Instances"][0]["InstanceId"]
     if stopped:
         ec2.stop_instances(InstanceIds=[instance])
@@ -125,10 +126,61 @@ def scheduler_table(session: boto3.Session) -> None:
         ddb.put_item(TableName=table, Item={k: ({"SS": v} if isinstance(v, list) else {"S": v}) for k, v in item.items()})
 
 
+def network(session: boto3.Session, name: str, cidr: str, subnets: list[tuple[str, str, str]]) -> dict[str, str]:
+    """A VPC with named subnets, each public (through an internet gateway), private (through a NAT
+    gateway in the first public subnet) or isolated. Returns subnet name -> ID."""
+    ec2 = session.client("ec2")
+    named = lambda kind, label: [{"ResourceType": kind, "Tags": [{"Key": "Name", "Value": label}]}]  # noqa: E731
+    vpc = ec2.create_vpc(CidrBlock=cidr, TagSpecifications=named("vpc", name))["Vpc"]["VpcId"]
+    ids: dict[str, str] = {}
+    for index, (label, block, _kind) in enumerate(subnets):
+        zone = f"{REGION}{'abc'[index % 3]}"
+        ids[label] = ec2.create_subnet(VpcId=vpc, CidrBlock=block, AvailabilityZone=zone, TagSpecifications=named("subnet", label))["Subnet"]["SubnetId"]
+    public = [label for label, _block, kind in subnets if kind == "public"]
+    if public:
+        igw = ec2.create_internet_gateway()["InternetGateway"]["InternetGatewayId"]
+        ec2.attach_internet_gateway(InternetGatewayId=igw, VpcId=vpc)
+        table = ec2.create_route_table(VpcId=vpc)["RouteTable"]["RouteTableId"]
+        ec2.create_route(RouteTableId=table, DestinationCidrBlock="0.0.0.0/0", GatewayId=igw)
+        for label in public:
+            ec2.associate_route_table(RouteTableId=table, SubnetId=ids[label])
+        private = [label for label, _block, kind in subnets if kind == "private"]
+        if private:
+            eip = ec2.allocate_address(Domain="vpc")["AllocationId"]
+            nat = ec2.create_nat_gateway(SubnetId=ids[public[0]], AllocationId=eip)["NatGateway"]["NatGatewayId"]
+            inside = ec2.create_route_table(VpcId=vpc)["RouteTable"]["RouteTableId"]
+            ec2.create_route(RouteTableId=inside, DestinationCidrBlock="0.0.0.0/0", NatGatewayId=nat)
+            for label in private:
+                ec2.associate_route_table(RouteTableId=inside, SubnetId=ids[label])
+    return ids
+
+
+def buckets(session: boto3.Session, names: list[tuple[str, bool, bool]]) -> None:
+    """(name, public access blocked, versioning on)."""
+    s3 = session.client("s3")
+    for name, blocked, versioned in names:
+        s3.create_bucket(Bucket=name, CreateBucketConfiguration={"LocationConstraint": REGION})
+        if blocked:
+            s3.put_public_access_block(
+                Bucket=name,
+                PublicAccessBlockConfiguration={"BlockPublicAcls": True, "IgnorePublicAcls": True, "BlockPublicPolicy": True, "RestrictPublicBuckets": True},
+            )
+        if versioned:
+            s3.put_bucket_versioning(Bucket=name, VersioningConfiguration={"Status": "Enabled"})
+
+
 def seed_aws() -> None:
     prod = session_for(ACCOUNTS["Production"])
-    launch(prod, "web-1", "m6i.large", Team="web", Environment="prod", Schedule="24x7")
-    launch(prod, "web-2", "m6i.large", Team="web", Environment="prod", Schedule="24x7")
+    # For the Networks page: the production VPC, its three kinds of subnet, and buckets for Storage.
+    prod_net = network(
+        prod,
+        "prod-main",
+        "10.0.0.0/16",
+        [("Public-Subnet", "10.0.1.0/24", "public"), ("Private-Subnet", "10.0.2.0/24", "private"), ("RDS-Subnet", "10.0.30.0/24", "isolated")],
+    )
+    buckets(prod, [("demo-prod-logs", True, True), ("demo-prod-assets", False, False)])
+    launch(prod, "web-1", "m6i.large", subnet=prod_net["Private-Subnet"], Team="web", Environment="prod", Schedule="24x7")
+    launch(prod, "web-2", "m6i.large", subnet=prod_net["Private-Subnet"], Team="web", Environment="prod", Schedule="24x7")
     launch(prod, "reporting-batch", "c6i.2xlarge", stopped=True, Team="data", Environment="prod", Schedule="22-06")
     launch(prod, "bastion", "t3.micro", Team="platform", Delegaris="protected", Environment="prod")
     launch(prod, "us-support-api", "m6i.large", Team="web", Environment="prod", Schedule="us-8-8")
@@ -163,11 +215,16 @@ def seed_aws() -> None:
     scheduler_table(prod)
 
     dev = session_for(ACCOUNTS["Development"])
-    launch(dev, "dev-web", "t3.medium", Team="web", Environment="dev", Schedule="8-8")
+    dev_net = network(dev, "dev-main", "10.1.0.0/16", [("Public-Subnet", "10.1.1.0/24", "public"), ("Private-Subnet", "10.1.2.0/24", "private")])
+    # An old test VPC whose range sits inside production's: the clash the Networks page flags.
+    network(dev, "legacy-test", "10.0.128.0/20", [("Legacy-Subnet", "10.0.128.0/24", "isolated")])
+    buckets(dev, [("demo-dev-scratch", True, False)])
+    launch(dev, "dev-web", "t3.medium", subnet=dev_net["Private-Subnet"], Team="web", Environment="dev", Schedule="8-8")
     launch(dev, "win-tools", "t3.large", Team="web", Environment="dev", Schedule="8-8")
     launch(dev, "dev-api", "t3.medium", Team="web", Environment="dev", Schedule="8-8")
     launch(dev, "qa-runner", "t3.large", stopped=True, Team="qa", Environment="dev", Schedule="8-8")
-    launch(dev, "data-sandbox", "r6i.xlarge", stopped=True, Team="data", Environment="dev")
+    # On a schedule Delegaris runs itself (no scheduler in AWS): see "Data team hours" below.
+    launch(dev, "data-sandbox", "r6i.xlarge", stopped=True, Team="data", Environment="dev", DelegarisSchedule="data-hours")
     database(dev, "dev-orders-db", "postgres", "db.t4g.medium", Team="web", Environment="dev", Schedule="8-8")
     database(dev, "qa-mysql", "mysql", "db.t4g.small", stopped=True, Team="qa", Environment="dev", Schedule="8-8")
     eks = dev.client("eks")
@@ -185,7 +242,7 @@ def seed_aws() -> None:
         NotebookInstanceName="data-notebook",
         InstanceType="ml.t3.medium",
         RoleArn=f"arn:aws:iam::{ACCOUNTS['Development']}:role/sagemaker",
-        Tags=[{"Key": "Team", "Value": "data"}, {"Key": "Environment", "Value": "dev"}],
+        Tags=[{"Key": "Team", "Value": "data"}, {"Key": "Environment", "Value": "dev"}, {"Key": "DelegarisSchedule", "Value": "data-hours"}],
     )
 
 
@@ -220,6 +277,7 @@ def configure(app: httpx.Client, headers: dict) -> None:
                 "role_arn": f"arn:aws:iam::{account_id}:role/{ROLE}",
                 "regions": [REGION],
                 "services": SERVICES[name],
+                "views": ["networks", "buckets"],
             },
         ).raise_for_status()
 
@@ -292,6 +350,20 @@ def configure(app: httpx.Client, headers: dict) -> None:
             json={"tag_key": tag_key, "tag_value": tag_value, "label": label, "description": description, "hours": hours},
         ).raise_for_status()
 
+    # A schedule Delegaris runs itself, for the data team's machines, with no scheduler in AWS.
+    app.post(
+        "/api/schedules",
+        headers=headers,
+        json={
+            "name": "Data team hours",
+            "code": "data-hours",
+            "description": "Data team machines in development",
+            "hours": {"tz": "Europe/London", "periods": [{"days": weekdays, "start": "07:00", "stop": "19:00"}]},
+            "warn": True,
+            "warn_minutes": 15,
+        },
+    ).raise_for_status()
+
     # Say on the sign-in page which accounts this demo has.
     app.put(
         "/api/admin/branding",
@@ -303,7 +375,7 @@ def configure(app: httpx.Client, headers: dict) -> None:
         },
     ).raise_for_status()
 
-    print(f"Seeded {len(ACCOUNTS)} accounts, {len(rules)} access rules and {len(names)} friendly names.")
+    print(f"Seeded {len(ACCOUNTS)} accounts, {len(rules)} access rules, {len(names)} friendly names and a Delegaris schedule.")
 
 
 def link_resources(app: httpx.Client, headers: dict) -> None:

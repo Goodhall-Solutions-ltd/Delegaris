@@ -35,7 +35,7 @@ Then open http://localhost:8080 and sign in as `admin`. The image is built for x
 Ubuntu 22.04/24.04, Debian 12, RHEL/Rocky/Alma 9 or Amazon Linux 2023, on x86_64 or arm64:
 
 ```bash
-curl -fsSL https://github.com/Goodhall-Solutions/delegaris/releases/latest/download/install.sh | sudo bash
+curl -fsSL https://github.com/Goodhall-Solutions-ltd/Delegaris/releases/latest/download/install.sh | sudo bash
 ```
 
 It installs a systemd service with its own Python, and prints the address and a generated administrator password. Running it again upgrades. See [Quick start: Linux](https://docs.delegaris.co.uk/quick-start/linux), and [Uninstalling](https://docs.delegaris.co.uk/quick-start/uninstalling) to remove it.
@@ -45,7 +45,7 @@ It installs a systemd service with its own Python, and prints the address and a 
 The [`demo`](demo) folder runs Delegaris against a simulated AWS with two accounts of sample machines and three ready-made sign-ins. It needs only Docker:
 
 ```bash
-git clone https://github.com/Goodhall-Solutions/delegaris.git
+git clone https://github.com/Goodhall-Solutions-ltd/Delegaris.git
 cd delegaris/demo
 docker compose up
 ```
@@ -64,7 +64,7 @@ See [Setting up IAM by hand](https://docs.delegaris.co.uk/aws/iam-by-hand).
 
 ## Downloads
 
-Every [release](https://github.com/Goodhall-Solutions/delegaris/releases) has:
+Every [release](https://github.com/Goodhall-Solutions-ltd/Delegaris/releases) has:
 
 | File | What it is |
 |---|---|
@@ -77,7 +77,7 @@ The Docker image is [`goodhallsolutions/delegaris`](https://hub.docker.com/r/goo
 
 ## Help and feedback
 
-- Found a problem, or want something it does not do? [Open an issue](https://github.com/Goodhall-Solutions/delegaris/issues/new/choose).
+- Found a problem, or want something it does not do? [Open an issue](https://github.com/Goodhall-Solutions-ltd/Delegaris/issues/new/choose).
 - A security problem? Please do not open an issue: see [SECURITY.md](SECURITY.md).
 - Help setting it up, or with AWS more generally: [Goodhall Solutions](https://goodhallsolutions.co.uk).
 

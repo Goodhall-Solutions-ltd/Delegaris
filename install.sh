@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Installs or upgrades Delegaris on Linux, without Docker.
 #
-#   curl -fsSL https://github.com/Goodhall-Solutions/delegaris/releases/latest/download/install.sh | sudo bash
+#   curl -fsSL https://github.com/Goodhall-Solutions-ltd/Delegaris/releases/latest/download/install.sh | sudo bash
 #
 # Run with --help for the options. Everything is inside main(), which runs on the last line,
 # so a download cut off part-way runs nothing at all.
 set -euo pipefail
 
-REPO="Goodhall-Solutions/delegaris"
+REPO="Goodhall-Solutions-ltd/Delegaris"
 PREFIX=/opt/delegaris
 CONF_DIR=/etc/delegaris
 ENV_FILE=$CONF_DIR/delegaris.env
@@ -20,7 +20,7 @@ usage() {
     cat <<'EOF'
 Installs or upgrades Delegaris on Linux, without Docker.
 
-  curl -fsSL https://github.com/Goodhall-Solutions/delegaris/releases/latest/download/install.sh | sudo bash
+  curl -fsSL https://github.com/Goodhall-Solutions-ltd/Delegaris/releases/latest/download/install.sh | sudo bash
   curl -fsSL .../install.sh | sudo bash -s -- [options]
   sudo bash install.sh [options]
 

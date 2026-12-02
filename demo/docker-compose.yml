@@ -43,6 +43,8 @@ services:
       INVENTORY_CACHE_SECONDS: "10"
       # Look for keep-ons that have come due every 10 seconds, so the demo is quick to watch.
       KEEP_ON_POLL_SECONDS: "10"
+      # A demo never checks in or looks for new versions.
+      UPDATE_CHECK: "false"
     depends_on:
       - moto
 

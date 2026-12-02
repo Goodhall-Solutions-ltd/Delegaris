@@ -8,11 +8,11 @@ Free, self-hosted, from <a href="https://goodhallsolutions.co.uk">Goodhall Solut
 Delegaris is a free, self-hosted portal that lets people without AWS console access start, stop and keep on EC2, RDS and other AWS resources across any number of accounts, within role-based rules written against Active Directory or Entra ID groups. People sign in with the directory account they already have, see only what an access rule gives them, and schedules are run by Delegaris itself or by the scheduler you already have in AWS.
 
 - **Schedules Delegaris runs itself** (no AWS scheduler needed), each in its own time zone, with exceptions and bank holidays, or alongside Instance Scheduler and Quick Setup
-- **Keep on past the schedule**, **book ahead**, and **server groups** that start in order
+- **Keep on past the schedule**, **book ahead** (one machine or several, once or weekly), and **server groups** that start in order
 - Read-only **Networks** (VPCs, subnets, clashing ranges, a free range finder) and **S3 bucket** settings pages
-- **Access rules** by group, account, tag and name, with **approvals** for the delicate ones and **requests for access**
+- **Access rules** as a grid by account (Yes, Ask or No for each action), **approvals** by approvers or machine owners, in the UI or Slack, and **requests for access**
 - **EC2, RDS, Aurora, DocumentDB, Neptune, Auto Scaling, ECS, EKS, Redshift, SageMaker, Lightsail and App Runner**
-- **Remote Desktop** files for Windows machines, **cost estimates**, **Slack and Teams**, **reports**, a full **activity log**, **API tokens**, **two-step sign-in**, **high availability**
+- **Remote Desktop** files for Windows machines, **cost estimates**, **Slack and Teams**, **reports**, a full **activity log**, **API tokens**, **Kerberos single sign-on** and **two-step sign-in**, **high availability**
 
 Website: [delegaris.co.uk](https://delegaris.co.uk) · Documentation: [docs.delegaris.co.uk](https://docs.delegaris.co.uk) · [Security and trust](https://delegaris.co.uk/security)
 

@@ -38,6 +38,8 @@ x-delegaris: &delegaris
     KEEP_ON_POLL_SECONDS: "10"
     # Short, so a handover can be watched; 90 seconds is the default for real use.
     LEASE_SECONDS: "30"
+    # A demo never checks in or looks for new versions.
+    UPDATE_CHECK: "false"
   depends_on:
     postgres:
       condition: service_healthy

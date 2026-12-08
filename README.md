@@ -38,7 +38,7 @@ Ubuntu 22.04/24.04, Debian 12, RHEL/Rocky/Alma 9 or Amazon Linux 2023, on x86_64
 curl -fsSL https://github.com/Goodhall-Solutions-ltd/Delegaris/releases/latest/download/install.sh | sudo bash
 ```
 
-It installs a systemd service with its own Python, and prints the address and a generated administrator password. Running it again upgrades. See [Quick start: Linux](https://docs.delegaris.co.uk/quick-start/linux), and [Uninstalling](https://docs.delegaris.co.uk/quick-start/uninstalling) to remove it.
+It installs a systemd service with its own Python, and prints the address and a generated administrator password. Running it again upgrades. Upgrading from 0.x? Read [Upgrading to 1.0](https://docs.delegaris.co.uk/operations/upgrading#upgrading-to-10) first. See [Quick start: Linux](https://docs.delegaris.co.uk/quick-start/linux), and [Uninstalling](https://docs.delegaris.co.uk/quick-start/uninstalling) to remove it.
 
 ### Try it without AWS
 
@@ -74,6 +74,12 @@ Every [release](https://github.com/Goodhall-Solutions-ltd/Delegaris/releases) ha
 | `*.sha256` | Checksums, checked by the installer |
 
 The Docker image is [`goodhallsolutions/delegaris`](https://hub.docker.com/r/goodhallsolutions/delegaris) on Docker Hub.
+
+## Versions and upgrades
+
+From 1.0.0, 1.0.x releases fix problems and 1.x releases add features. Upgrading from any earlier version, 0.x included, keeps your accounts, rules, schedules, bookings, settings and activity log. Through every 1.x release, the `DelegarisSchedule` tag and the schedule tags you use, the `DelegarisRole` role name and the IAM templates, the environment variables, the API and the webhooks stay as they are. Only a 2.0 may change them, and a 1.x release says so first. A new feature may need a permission the role does not have yet: the release notes say which, and nothing that worked before stops working without it, except that a service ticked for an account whose role cannot list it makes every start and stop of every Delegaris schedule fail. Take a backup before upgrading, as going back to an older version is not supported. See [Upgrading](https://docs.delegaris.co.uk/operations/upgrading).
+
+**Upgrading to 1.0** changes how Delegaris schedules start and stop machines. Before upgrading, clear every "could not be read" line on Resources, and check the role of any account with GovCloud or China regions. Update the role in each account with Auto Scaling or EKS switched on: without the 1.0 role, starting and stopping an Auto Scaling group on its launch template's Latest or Default version fails, and an EKS node group's start cannot wait for a node in service. Upgrade every copy at once, away from a schedule time. Straight after, read the AWS schedulers again or check each schedule's hours, and check the schedules Run in Delegaris made before 1.0 from AWS schedules that only start or only stop their machines, run only on certain dates or use an Instance Scheduler option. Schedules and server groups leave alone the machine Delegaris runs on where it recognises it, which the top of the Accounts page names; where it names none, with copies on separate machines, and for the ECS service of a task on the EC2 launch type, keep those off them yourself. See [Upgrading to 1.0](https://docs.delegaris.co.uk/operations/upgrading#upgrading-to-10).
 
 ## Help and feedback
 

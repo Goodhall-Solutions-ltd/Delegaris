@@ -10,7 +10,8 @@
         "eks:DescribeNodegroup",
         "eks:UpdateNodegroupConfig",
         "eks:TagResource",
-        "eks:UntagResource"
+        "eks:UntagResource",
+        "autoscaling:DescribeAutoScalingGroups"
       ],
       "Resource": "*"
     }

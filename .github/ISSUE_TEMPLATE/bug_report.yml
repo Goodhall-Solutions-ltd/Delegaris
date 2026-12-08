@@ -14,7 +14,7 @@ body:
     attributes:
       label: Delegaris version
       description: From /healthz, or `delegaris version` on Linux.
-      placeholder: 0.9.0
+      placeholder: 1.0.0
     validations:
       required: true
   - type: dropdown

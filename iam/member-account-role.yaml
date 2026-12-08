@@ -35,7 +35,7 @@ Parameters:
     Type: String
     Default: "false"
     AllowedValues: ["true", "false"]
-    Description: Allow listing, scaling to zero and back, and tagging Auto Scaling groups.
+    Description: Allow listing, scaling to zero and back, and tagging Auto Scaling groups, and the launch checks AWS makes when one is resized.
   ManageECS:
     Type: String
     Default: "false"
@@ -215,6 +215,54 @@ Resources:
                     - autoscaling:DeleteTags
                   Resource: "*"
                 - !Ref AWS::NoValue
+              # Resizing a group whose launch template is set to its Latest or Default version makes
+              # Auto Scaling check, with a dry run of RunInstances, that this role could launch from
+              # that version: launch, read an AMI from an SSM parameter, tag what is launched and pass
+              # its instance profile's role to EC2. Without these, starting and stopping such a group
+              # fails with "You are not authorized to use launch template". Each is allowed only when
+              # an AWS service asks on the role's behalf, so the role cannot launch anything itself.
+              - !If
+                - AutoScaling
+                - Sid: LaunchChecksForAutoScalingGroups
+                  Effect: Allow
+                  Action:
+                    - ec2:RunInstances
+                    - ssm:GetParameters
+                  Resource: "*"
+                  Condition:
+                    Bool:
+                      aws:ViaAWSService: "true"
+                - !Ref AWS::NoValue
+              - !If
+                - AutoScaling
+                - Sid: TagLaunchesForAutoScalingGroups
+                  Effect: Allow
+                  Action: ec2:CreateTags
+                  Resource:
+                    - !Sub arn:${AWS::Partition}:ec2:*:${AWS::AccountId}:instance/*
+                    - !Sub arn:${AWS::Partition}:ec2:*:${AWS::AccountId}:volume/*
+                    - !Sub arn:${AWS::Partition}:ec2:*:${AWS::AccountId}:network-interface/*
+                    - !Sub arn:${AWS::Partition}:ec2:*:${AWS::AccountId}:spot-instances-request/*
+                  Condition:
+                    StringEquals:
+                      ec2:CreateAction: RunInstances
+                    Bool:
+                      aws:ViaAWSService: "true"
+                - !Ref AWS::NoValue
+              - !If
+                - AutoScaling
+                - Sid: PassRolesForAutoScalingGroups
+                  Effect: Allow
+                  Action: iam:PassRole
+                  Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/*
+                  Condition:
+                    StringEquals:
+                      iam:PassedToService:
+                        - ec2.amazonaws.com
+                        - ec2.amazonaws.com.cn
+                    Bool:
+                      aws:ViaAWSService: "true"
+                - !Ref AWS::NoValue
               - !If
                 - Ecs
                 - Sid: ListAndScaleEcsServices
@@ -239,6 +287,8 @@ Resources:
                     - eks:UpdateNodegroupConfig
                     - eks:TagResource
                     - eks:UntagResource
+                    # Counts a node group's nodes in service, in the Auto Scaling groups EKS runs them in.
+                    - autoscaling:DescribeAutoScalingGroups
                   Resource: "*"
                 - !Ref AWS::NoValue
               - !If

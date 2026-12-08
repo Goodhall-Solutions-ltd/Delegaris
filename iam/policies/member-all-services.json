@@ -71,6 +71,56 @@
       "Resource": "*"
     },
     {
+      "Sid": "LaunchChecksForAutoScalingGroups",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:RunInstances",
+        "ssm:GetParameters"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "Bool": {
+          "aws:ViaAWSService": "true"
+        }
+      }
+    },
+    {
+      "Sid": "TagLaunchesForAutoScalingGroups",
+      "Effect": "Allow",
+      "Action": "ec2:CreateTags",
+      "Resource": [
+        "arn:aws:ec2:*:*:instance/*",
+        "arn:aws:ec2:*:*:volume/*",
+        "arn:aws:ec2:*:*:network-interface/*",
+        "arn:aws:ec2:*:*:spot-instances-request/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "ec2:CreateAction": "RunInstances"
+        },
+        "Bool": {
+          "aws:ViaAWSService": "true"
+        }
+      }
+    },
+    {
+      "Sid": "PassRolesForAutoScalingGroups",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::*:role/*",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": [
+            "ec2.amazonaws.com",
+            "ec2.amazonaws.com.cn"
+          ]
+        },
+        "Bool": {
+          "aws:ViaAWSService": "true"
+        }
+      }
+    },
+    {
       "Sid": "ListAndScaleEcsServices",
       "Effect": "Allow",
       "Action": [
@@ -92,7 +142,8 @@
         "eks:DescribeNodegroup",
         "eks:UpdateNodegroupConfig",
         "eks:TagResource",
-        "eks:UntagResource"
+        "eks:UntagResource",
+        "autoscaling:DescribeAutoScalingGroups"
       ],
       "Resource": "*"
     },

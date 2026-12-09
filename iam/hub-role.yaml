@@ -28,7 +28,7 @@ Parameters:
     Default: ""
     Description: >
       Optional. An S3 bucket the service copies its activity log to
-      (Settings > Health and backups > Activity log to S3).
+      (Settings > Service > Activity log to S3).
 
 Conditions:
   HasBackupBucket: !Not [!Equals [!Ref BackupBucketName, ""]]
